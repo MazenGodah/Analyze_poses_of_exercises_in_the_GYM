@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Workout Form Analyzer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --background: oklch(0.12 0.01 240);
+            --foreground: oklch(0.98 0.01 240);
+            --card: oklch(0.16 0.01 240);
+            --card-foreground: oklch(0.98 0.01 240);
+            --primary: oklch(0.72 0.19 195);
+            --primary-foreground: oklch(0.12 0.01 240);
+            --secondary: oklch(0.22 0.02 240);
+            --secondary-foreground: oklch(0.98 0.01 240);
+            --muted: oklch(0.22 0.02 240);
+            --muted-foreground: oklch(0.65 0.02 240);
+            --accent: oklch(0.72 0.19 195);
+            --accent-foreground: oklch(0.12 0.01 240);
+            --border: oklch(0.25 0.02 240);
+            --input: oklch(0.25 0.02 240);
+        }
+
+        * {
+            border-color: var(--border);
+        }
+
+        body {
+            background-color: var(--background);
+            color: var(--foreground);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .card {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+        }
+
+        .btn-primary {
+            background-color: var(--primary);
+            color: var(--primary-foreground);
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            border: none;
+            cursor: pointer;
+            font-weight: 500;
+            transition: opacity 0.2s;
+        }
+
+        .btn-primary:hover {
+            opacity: 0.9;
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-outline {
+            background-color: transparent;
+            color: var(--foreground);
+            padding: 0.75rem 1.5rem;
+            border: 1px solid var(--border);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .tab-button {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            background: transparent;
+            color: var(--muted-foreground);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            border-bottom: 2px solid transparent;
+        }
+
+        .tab-button.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .tab-button:hover {
+            color: var(--foreground);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .grid-bg {
+            background-image: 
+                linear-gradient(to right, rgba(128, 128, 128, 0.07) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(128, 128, 128, 0.07) 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+
+        .gradient-orb {
+            border-radius: 9999px;
+            filter: blur(80px);
+            animation: pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+
+        .gradient-orb-1 {
+            background-color: rgba(184, 134, 11, 0.2);
+            width: 24rem;
+            height: 24rem;
+            top: 0;
+            left: 25%;
+        }
+
+        .gradient-orb-2 {
+            background-color: rgba(184, 134, 11, 0.2);
+            width: 24rem;
+            height: 24rem;
+            bottom: 0;
+            right: 25%;
+            animation-delay: 1s;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid currentColor;
+            border-top-color: transparent;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+            margin-right: 0.5rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .input-field {
+            background-color: var(--input);
+            border: 1px solid var(--border);
+            color: var(--foreground);
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            width: 100%;
+            font-size: 1rem;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .textarea-field {
+            background-color: var(--input);
+            border: 1px solid var(--border);
+            color: var(--foreground);
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            width: 100%;
+            font-size: 1rem;
+            font-family: inherit;
+            resize: none;
+        }
+
+        .textarea-field:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            border: 1px solid;
+        }
+
+        .badge-beginner {
+            background-color: rgba(34, 197, 94, 0.1);
+            color: rgb(34, 197, 94);
+            border-color: rgba(34, 197, 94, 0.2);
+        }
+
+        .badge-intermediate {
+            background-color: rgba(234, 179, 8, 0.1);
+            color: rgb(234, 179, 8);
+            border-color: rgba(234, 179, 8, 0.2);
+        }
+
+        .badge-advanced {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: rgb(239, 68, 68);
+            border-color: rgba(239, 68, 68, 0.2);
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 0.5rem;
+            border: 1px solid;
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .alert-destructive {
+            background-color: rgba(239, 68, 68, 0.1);
+            border-color: rgba(239, 68, 68, 0.3);
+            color: rgb(239, 68, 68);
+        }
+
+        .icon {
+            width: 1.5rem;
+            height: 1.5rem;
+            flex-shrink: 0;
+        }
+
+        .drag-drop-zone {
+            border: 2px dashed var(--border);
+            border-radius: 0.75rem;
+            padding: 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .drag-drop-zone:hover {
+            border-color: var(--primary);
+            background-color: rgba(184, 134, 11, 0.05);
+        }
+
+        .drag-drop-zone.dragover {
+            border-color: var(--primary);
+            background-color: rgba(184, 134, 11, 0.1);
+        }
+
+        .progress-bar {
+            background-color: var(--secondary);
+            border-radius: 9999px;
+            height: 0.5rem;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            background-color: var(--primary);
+            height: 100%;
+            transition: width 0.3s ease;
+        }
+
+        .score-circle {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: conic-gradient(var(--primary) 0deg, var(--primary) 189deg, var(--secondary) 189deg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary);
+        }
+    </style>
+</head>
+<body class="dark">
+    <!-- Navigation -->
+    <nav style="background-color: var(--card); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 50;">
+        <div style="max-width: 1280px; margin: 0 auto; padding: 1rem 1rem; display: flex; align-items: center; justify-content: space-between;">
+            <div style="font-size: 1.5rem; font-weight: bold; color: var(--primary);">
+                💪 AI Workout Analyzer
+            </div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <button class="tab-button active" onclick="switchTab('home')">Home</button>
+                <button class="tab-button" onclick="switchTab('analyzer')">Analyzer</button>
+                <button class="tab-button" onclick="switchTab('exercises')">Exercises</button>
+                <button class="tab-button" onclick="switchTab('about')">About</button>
+                <button class="tab-button" onclick="switchTab('contact')">Contact</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- HOME PAGE -->
+    <div id="home" class="tab-content active">
+        <main style="min-height: 100vh; padding-top: 4rem;">
+            <!-- Hero Section -->
+            <section style="position: relative; overflow: hidden;">
+                <div class="grid-bg" style="position: absolute; inset: 0;"></div>
+                <div class="gradient-orb gradient-orb-1" style="position: absolute;"></div>
+                <div class="gradient-orb gradient-orb-2" style="position: absolute;"></div>
+
+                <div style="max-width: 1280px; margin: 0 auto; padding: 2rem 1rem 8rem; position: relative;">
+                    <div style="max-width: 56rem; margin: 0 auto; text-align: center; display: flex; flex-direction: column; gap: 2rem;">
+                        <div style="display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.5rem 1rem; border-radius: 9999px; background-color: rgba(184, 134, 11, 0.1); border: 1px solid rgba(184, 134, 11, 0.2); color: var(--primary); font-size: 0.875rem; font-weight: 500; width: fit-content; margin: 0 auto;">
+                            ✨ AI-Powered Form Analysis
+                        </div>
+
+                        <h1 style="font-size: 3.75rem; font-weight: bold; letter-spacing: -0.02em;">
+                            Analyze your workout form with <span style="color: var(--primary);">AI</span>
+                        </h1>
+
+                        <p style="font-size: 1.25rem; color: var(--muted-foreground); max-width: 42rem; margin: 0 auto;">
+                            Upload your workout videos and get instant feedback on your form, technique, and performance using advanced pose estimation technology.
+                        </p>
+
+                        <div style="display: flex; align-items: center; justify-content: center; gap: 1rem; padding-top: 1rem; flex-wrap: wrap;">
+                            <button class="btn-primary" onclick="switchTab('analyzer')">
+                                Start Analyzing →
+                            </button>
+                            <button class="btn-outline" onclick="switchTab('exercises')">
+                                View Exercises
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Features Section -->
+            <section style="max-width: 1280px; margin: 0 auto; padding: 6rem 1rem;">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                    <div class="card" style="padding: 2rem; border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                        <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background-color: rgba(184, 134, 11, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                            🎯
+                        </div>
+                        <h3 style="font-size: 1.25rem; font-weight: bold; margin-bottom: 0.75rem;">Precise Detection</h3>
+                        <p style="color: var(--muted-foreground); line-height: 1.6;">
+                            Advanced AI models detect your body position and movement patterns with high accuracy.
+                        </p>
+                    </div>
+
+                    <div class="card" style="padding: 2rem; border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                        <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background-color: rgba(184, 134, 11, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                            📈
+                        </div>
+                        <h3 style="font-size: 1.25rem; font-weight: bold; margin-bottom: 0.75rem;">Real-Time Feedback</h3>
+                        <p style="color: var(--muted-foreground); line-height: 1.6;">
+                            Get instant analysis of your form with detailed metrics and improvement suggestions.
+                        </p>
+                    </div>
+
+                    <div class="card" style="padding: 2rem; border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                        <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background-color: rgba(184, 134, 11, 0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 1.5rem;">
+                            ✨
+                        </div>
+                        <h3 style="font-size: 1.25rem; font-weight: bold; margin-bottom: 0.75rem;">Multiple Exercises</h3>
+                        <p style="color: var(--muted-foreground); line-height: 1.6;">
+                            Support for bicep curls, tricep dips, bench press, lat pulldowns, and more.
+                        </p>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- ANALYZER PAGE -->
+    <div id="analyzer" class="tab-content">
+        <main style="min-height: 100vh; padding: 6rem 1rem 4rem;">
+            <div style="max-width: 1280px; margin: 0 auto;">
+                <div style="max-width: 80rem; margin: 0 auto; display: flex; flex-direction: column; gap: 2rem;">
+                    <!-- Header -->
+                    <div style="text-align: center; display: flex; flex-direction: column; gap: 1rem;">
+                        <h1 style="font-size: 2.25rem; font-weight: bold; letter-spacing: -0.02em;">Workout Form Analyzer</h1>
+                        <p style="font-size: 1.125rem; color: var(--muted-foreground); max-width: 42rem; margin: 0 auto;">
+                            Upload your workout video and let AI analyze your form to help you improve your technique.
+                        </p>
+                    </div>
+
+                    <!-- Exercise Selection -->
+                    <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            <div>
+                                <label style="font-size: 1rem; font-weight: 600;">Select Exercise</label>
+                                <p style="font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 0.75rem;">Choose the exercise you're performing</p>
+                            </div>
+                            <select id="exerciseSelect" class="input-field">
+                                <option value="">Choose an exercise...</option>
+                                <option value="Bench Press">Bench Press</option>
+                                <option value="Chest Fly Machine">Chest Fly Machine</option>
+                                <option value="Deadlift">Deadlift</option>
+                                <option value="Decline Bench Press">Decline Bench Press</option>
+                                <option value="Hammer Curl">Hammer Curl</option>
+                                <option value="Hip Thrust">Hip Thrust</option>
+                                <option value="Incline Bench Press">Incline Bench Press</option>
+                                <option value="Lat Pulldown">Lat Pulldown</option>
+                                <option value="Lateral Raise">Lateral Raise</option>
+                                <option value="Leg Extension">Leg Extension</option>
+                                <option value="Leg Raises">Leg Raises</option>
+                                <option value="Plank">Plank</option>
+                                <option value="Pull Up">Pull Up</option>
+                                <option value="Push-up">Push-up</option>
+                                <option value="Romanian Deadlift">Romanian Deadlift</option>
+                                <option value="Russian Twist">Russian Twist</option>
+                                <option value="Shoulder Press">Shoulder Press</option>
+                                <option value="Squat">Squat</option>
+                                <option value="T Bar Row">T Bar Row</option>
+                                <option value="Tricep Dips">Tricep Dips</option>
+                                <option value="Tricep Pushdown">Tricep Pushdown</option>
+                                <option value="Barbell Biceps Curl">Barbell Biceps Curl</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Video Upload -->
+                    <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            <div>
+                                <label style="font-size: 1rem; font-weight: 600;">Upload Video</label>
+                                <p style="font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 0.75rem;">
+                                    Drag and drop your workout video or click to browse
+                                </p>
+                            </div>
+                            <div class="drag-drop-zone" id="dropZone" onclick="document.getElementById('videoInput').click()">
+                                <input type="file" id="videoInput" accept="video/*" style="display: none;" onchange="handleVideoUpload(event)">
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <div style="font-size: 2rem;">📹</div>
+                                    <p style="color: var(--muted-foreground);">Click to upload or drag and drop</p>
+                                    <p style="font-size: 0.875rem; color: var(--muted-foreground);">MP4, WebM or Ogg (max. 100MB)</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Video Preview -->
+                    <div id="videoPreviewContainer" style="display: none;">
+                        <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                <label style="font-size: 1rem; font-weight: 600;">Video Preview</label>
+                                <div style="position: relative; aspect-ratio: 16/9; background-color: black; border-radius: 0.5rem; overflow: hidden;">
+                                    <video id="videoPreview" controls style="width: 100%; height: 100%; object-fit: contain;"></video>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Analyze Button -->
+                    <div id="analyzeButtonContainer" style="display: none; text-align: center;">
+                        <button class="btn-primary" id="analyzeBtn" onclick="handleAnalyze()" style="font-size: 1rem; padding: 0.75rem 2rem;">
+                            ▶ Start Analysis
+                        </button>
+                    </div>
+
+                    <!-- Mismatch Alert -->
+                    <div id="mismatchAlert" style="display: none;" class="alert alert-destructive">
+                        <span style="font-size: 1.25rem;">⚠️</span>
+                        <div>
+                            <p id="mismatchText"></p>
+                        </div>
+                    </div>
+
+                    <!-- Analysis Results -->
+                    <div id="analysisResults" style="display: none;">
+                        <div class="card" style="padding: 2rem; background-color: var(--card); border: 1px solid var(--border);">
+                            <h2 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 2rem;">Analysis Results</h2>
+                            
+                            <div style="background: linear-gradient(135deg, rgba(184, 134, 11, 0.15) 0%, rgba(184, 134, 11, 0.05) 100%); border: 1px solid rgba(184, 134, 11, 0.3); border-radius: 1rem; padding: 1.5rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem;">
+                                <span style="font-size: 2rem;">🏋️</span>
+                                <div style="flex: 1;">
+                                    <p style="color: var(--muted-foreground); font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.25rem;">Exercise Analyzed</p>
+                                    <p style="font-size: 1.5rem; font-weight: bold; color: var(--primary);" id="exerciseName">Bench Press</p>
+                                    <p style="font-size: 0.875rem; color: rgb(239, 68, 68); margin-top: 0.5rem; display: none;" id="exerciseMismatchWarning"></p>
+                                </div>
+                            </div>
+                            
+                            <div style="display: grid; grid-template-columns: 1fr; gap: 2rem; margin-bottom: 2rem;">
+                                <!-- Main Score Card -->
+                                <div style="background: linear-gradient(135deg, rgba(184, 134, 11, 0.15) 0%, rgba(184, 134, 11, 0.05) 100%); border: 1px solid rgba(184, 134, 11, 0.3); border-radius: 1rem; padding: 2rem; text-align: center; position: relative; overflow: hidden;">
+                                    <div style="position: absolute; top: -50%; right: -50%; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle, rgba(184, 134, 11, 0.1) 0%, transparent 70%); pointer-events: none;"></div>
+                                    <div style="position: relative; z-index: 1;">
+                                        <p style="color: var(--muted-foreground); margin-bottom: 1rem; font-size: 0.875rem; text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600;">Overall Performance Score</p>
+                                        <div style="display: flex; justify-content: center; margin-bottom: 1.5rem;">
+                                            <div class="score-circle" id="scoreCircle" style="width: 140px; height: 140px; font-size: 2.5rem;">52.75</div>
+                                        </div>
+                                        <p style="color: var(--muted-foreground); font-size: 0.875rem;">Based on form analysis and biomechanics</p>
+                                    </div>
+                                </div>
+
+                                <!-- Metrics Grid -->
+                                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1.5rem;">
+                                    <!-- Elbow Angle Card -->
+                                    <div style="background-color: var(--secondary); border: 1px solid var(--border); border-radius: 0.75rem; padding: 1.5rem; transition: all 0.3s ease;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                                            <p style="color: var(--muted-foreground); font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Extension Angle</p>
+                                            <span style="font-size: 1.25rem;">📐</span>
+                                        </div>
+                                        <p style="font-size: 2rem; font-weight: bold; color: var(--primary); margin-bottom: 0.75rem;" id="elbowAngle">175.04°</p>
+                                        <div class="progress-bar" style="height: 0.375rem; border-radius: 9999px;">
+                                            <div class="progress-fill" style="width: 87.5%; background: linear-gradient(90deg, var(--primary) 0%, rgba(184, 134, 11, 0.6) 100%);"></div>
+                                        </div>
+                                        <p style="font-size: 0.75rem; color: var(--muted-foreground); margin-top: 0.75rem;">Optimal range: 160-180°</p>
+                                    </div>
+
+                                    <!-- Flexion Angle Card -->
+                                    <div style="background-color: var(--secondary); border: 1px solid var(--border); border-radius: 0.75rem; padding: 1.5rem; transition: all 0.3s ease;">
+                                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem;">
+                                            <p style="color: var(--muted-foreground); font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Flexion Angle</p>
+                                            <span style="font-size: 1.25rem;">🔄</span>
+                                        </div>
+                                        <p style="font-size: 2rem; font-weight: bold; color: var(--primary); margin-bottom: 0.75rem;" id="flexion">5.51°</p>
+                                        <div class="progress-bar" style="height: 0.375rem; border-radius: 9999px;">
+                                            <div class="progress-fill" style="width: 27.5%; background: linear-gradient(90deg, var(--primary) 0%, rgba(184, 134, 11, 0.6) 100%);"></div>
+                                        </div>
+                                        <p style="font-size: 0.75rem; color: var(--muted-foreground); margin-top: 0.75rem;">Optimal range: 0-90°</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Verdict Section -->
+                            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem; margin-bottom: 2rem;">
+                                <div style="background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(34, 197, 94, 0.05) 100%); border: 1px solid rgba(34, 197, 94, 0.2); border-radius: 0.75rem; padding: 1.5rem;">
+                                    <p style="color: var(--muted-foreground); margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Verdict</p>
+                                    <p style="font-size: 1.5rem; font-weight: bold; color: rgb(34, 197, 94);" id="verdict">Needs Improvement</p>
+                                </div>
+
+                                <div style="background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(59, 130, 246, 0.05) 100%); border: 1px solid rgba(59, 130, 246, 0.2); border-radius: 0.75rem; padding: 1.5rem;">
+                                    <p style="color: var(--muted-foreground); margin-bottom: 0.5rem; font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Status</p>
+                                    <p style="font-size: 1.5rem; font-weight: bold; color: rgb(59, 130, 246);">Analysis Complete</p>
+                                </div>
+                            </div>
+
+                            <!-- Correction Feedback Section -->
+                            <div style="background: linear-gradient(135deg, rgba(184, 134, 11, 0.1) 0%, rgba(184, 134, 11, 0.05) 100%); border: 1px solid rgba(184, 134, 11, 0.3); border-radius: 0.75rem; padding: 1.5rem; margin-bottom: 2rem;">
+                                <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                                    <span style="font-size: 1.5rem; flex-shrink: 0; margin-top: 0.25rem;">💡</span>
+                                    <div style="flex: 1;">
+                                        <p style="color: var(--muted-foreground); margin-bottom: 0.75rem; font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Improvement Tips</p>
+                                        <p style="color: var(--foreground); font-weight: 500; line-height: 1.6;" id="correctionFeedback">Focus on maintaining proper form throughout the entire range of motion.</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- YouTube tutorial section -->
+                            <div style="background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(239, 68, 68, 0.05) 100%); border: 1px solid rgba(239, 68, 68, 0.2); border-radius: 0.75rem; padding: 1.5rem;">
+                                <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                                    <span style="font-size: 1.5rem; flex-shrink: 0; margin-top: 0.25rem;">📺</span>
+                                    <div style="flex: 1;">
+                                        <p style="color: var(--muted-foreground); margin-bottom: 0.75rem; font-size: 0.875rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Learn Proper Form</p>
+                                        <p style="color: var(--foreground); font-weight: 500; margin-bottom: 1rem; line-height: 1.6;">Watch expert tutorials to master the correct technique for this exercise.</p>
+                                        <a id="youtubeLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary" style="display: inline-block; text-decoration: none; font-size: 0.875rem;">
+                                            ▶ Watch Tutorial on YouTube
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- EXERCISES PAGE -->
+    <div id="exercises" class="tab-content">
+        <main style="min-height: 100vh; padding: 6rem 1rem 4rem;">
+            <div style="max-width: 1280px; margin: 0 auto;">
+                <div style="max-width: 80rem; margin: 0 auto; display: flex; flex-direction: column; gap: 3rem;">
+                    <!-- Header -->
+                    <div style="text-align: center; display: flex; flex-direction: column; gap: 1rem;">
+                        <h1 style="font-size: 2.25rem; font-weight: bold; letter-spacing: -0.02em;">Exercise Library</h1>
+                        <p style="font-size: 1.125rem; color: var(--muted-foreground); max-width: 42rem; margin: 0 auto;">
+                            Learn proper form and technique for popular exercises. Each exercise includes targeted muscles and expert tips.
+                        </p>
+                    </div>
+
+                    <!-- Exercises Grid -->
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem;">
+                        <div class="card" style="overflow: hidden; background-color: var(--card); border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                            <div style="position: relative; height: 12rem; background-color: var(--secondary); overflow: hidden;">
+                                <img src="https://images.unsplash.com/photo-1581092918056-0c4c3acd3789?w=400&h=300&fit=crop" alt="Bicep Curl" style="width: 100%; height: 100%; object-fit: cover;">
+                                <div style="position: absolute; top: 1rem; right: 1rem;">
+                                    <span class="badge badge-beginner">Beginner</span>
+                                </div>
+                            </div>
+                            <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <h3 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem;">Bicep Curl</h3>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                        <span style="font-size: 1rem;">🎯</span>
+                                        <span style="font-size: 0.875rem; color: var(--muted-foreground);">Targets: Biceps, Forearms</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <h4 style="font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                        <span style="font-size: 1rem;">💪</span> Proper Form Tips
+                                    </h4>
+                                    <ul style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Keep your elbows close to your torso throughout the movement</span>
+                                        </li>
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Control the weight on the way down - don't let gravity do the work</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card" style="overflow: hidden; background-color: var(--card); border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                            <div style="position: relative; height: 12rem; background-color: var(--secondary); overflow: hidden;">
+                                <img src="https://images.unsplash.com/photo-1599058917212-d750089bc07e?w=400&h=300&fit=crop" alt="Tricep Dips" style="width: 100%; height: 100%; object-fit: cover;">
+                                <div style="position: absolute; top: 1rem; right: 1rem;">
+                                    <span class="badge badge-intermediate">Intermediate</span>
+                                </div>
+                            </div>
+                            <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <h3 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem;">Tricep Dips</h3>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                        <span style="font-size: 1rem;">🎯</span>
+                                        <span style="font-size: 0.875rem; color: var(--muted-foreground);">Targets: Triceps, Chest, Shoulders</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <h4 style="font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                        <span style="font-size: 1rem;">💪</span> Proper Form Tips
+                                    </h4>
+                                    <ul style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Keep your body close to the bench or parallel bars</span>
+                                        </li>
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Lower yourself until your elbows are at 90 degrees</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card" style="overflow: hidden; background-color: var(--card); border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                            <div style="position: relative; height: 12rem; background-color: var(--secondary); overflow: hidden;">
+                                <img src="https://images.unsplash.com/photo-1571019614242-c5c5dee9f50b?w=400&h=300&fit=crop" alt="Bench Press" style="width: 100%; height: 100%; object-fit: cover;">
+                                <div style="position: absolute; top: 1rem; right: 1rem;">
+                                    <span class="badge badge-intermediate">Intermediate</span>
+                                </div>
+                            </div>
+                            <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <h3 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem;">Bench Press</h3>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                        <span style="font-size: 1rem;">🎯</span>
+                                        <span style="font-size: 0.875rem; color: var(--muted-foreground);">Targets: Chest, Triceps, Shoulders</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <h4 style="font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                        <span style="font-size: 1rem;">💪</span> Proper Form Tips
+                                    </h4>
+                                    <ul style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Plant your feet firmly on the ground for stability</span>
+                                        </li>
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Lower the bar to your mid-chest with control</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card" style="overflow: hidden; background-color: var(--card); border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                            <div style="position: relative; height: 12rem; background-color: var(--secondary); overflow: hidden;">
+                                <img src="https://images.unsplash.com/photo-1574680178050-55c6a6a96e0a?w=400&h=300&fit=crop" alt="Lat Pulldown" style="width: 100%; height: 100%; object-fit: cover;">
+                                <div style="position: absolute; top: 1rem; right: 1rem;">
+                                    <span class="badge badge-beginner">Beginner</span>
+                                </div>
+                            </div>
+                            <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <h3 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem;">Lat Pulldown</h3>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                        <span style="font-size: 1rem;">🎯</span>
+                                        <span style="font-size: 0.875rem; color: var(--muted-foreground);">Targets: Lats, Biceps, Upper Back</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <h4 style="font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                        <span style="font-size: 1rem;">💪</span> Proper Form Tips
+                                    </h4>
+                                    <ul style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Pull the bar down to your upper chest, not behind your neck</span>
+                                        </li>
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Keep your torso upright with a slight lean back</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card" style="overflow: hidden; background-color: var(--card); border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                            <div style="position: relative; height: 12rem; background-color: var(--secondary); overflow: hidden;">
+                                <img src="https://images.unsplash.com/photo-1534438327276-14e5300c3a48?w=400&h=300&fit=crop" alt="Shoulder Press" style="width: 100%; height: 100%; object-fit: cover;">
+                                <div style="position: absolute; top: 1rem; right: 1rem;">
+                                    <span class="badge badge-intermediate">Intermediate</span>
+                                </div>
+                            </div>
+                            <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <h3 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem;">Shoulder Press</h3>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                        <span style="font-size: 1rem;">🎯</span>
+                                        <span style="font-size: 0.875rem; color: var(--muted-foreground);">Targets: Shoulders, Triceps, Upper Chest</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <h4 style="font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                        <span style="font-size: 1rem;">💪</span> Proper Form Tips
+                                    </h4>
+                                    <ul style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Start with weights at shoulder height</span>
+                                        </li>
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Press straight up without arching your back excessively</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card" style="overflow: hidden; background-color: var(--card); border: 1px solid var(--border); transition: all 0.2s;" onmouseover="this.style.borderColor='rgba(184, 134, 11, 0.5)'" onmouseout="this.style.borderColor='var(--border)'">
+                            <div style="position: relative; height: 12rem; background-color: var(--secondary); overflow: hidden;">
+                                <img src="https://images.unsplash.com/photo-1566241440091-ec10de8db72b?w=400&h=300&fit=crop" alt="Squats" style="width: 100%; height: 100%; object-fit: cover;">
+                                <div style="position: absolute; top: 1rem; right: 1rem;">
+                                    <span class="badge badge-intermediate">Intermediate</span>
+                                </div>
+                            </div>
+                            <div style="padding: 1.5rem; display: flex; flex-direction: column; gap: 1rem;">
+                                <div>
+                                    <h3 style="font-size: 1.5rem; font-weight: bold; margin-bottom: 0.5rem;">Squats</h3>
+                                    <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                        <span style="font-size: 1rem;">🎯</span>
+                                        <span style="font-size: 0.875rem; color: var(--muted-foreground);">Targets: Quadriceps, Glutes, Hamstrings, Core</span>
+                                    </div>
+                                </div>
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <h4 style="font-weight: 600; display: flex; align-items: center; gap: 0.5rem;">
+                                        <span style="font-size: 1rem;">💪</span> Proper Form Tips
+                                    </h4>
+                                    <ul style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Keep your feet shoulder-width apart with toes slightly out</span>
+                                        </li>
+                                        <li style="display: flex; align-items: flex-start; gap: 0.5rem; font-size: 0.875rem; color: var(--muted-foreground);">
+                                            <span style="color: var(--primary); flex-shrink: 0; margin-top: 0.125rem;">✓</span>
+                                            <span>Lower until your thighs are parallel to the ground</span>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- ABOUT PAGE -->
+    <div id="about" class="tab-content">
+        <main style="min-height: 100vh; padding: 6rem 1rem 4rem;">
+            <div style="max-width: 1280px; margin: 0 auto;">
+                <div style="max-width: 56rem; margin: 0 auto; display: flex; flex-direction: column; gap: 4rem;">
+                    <!-- Header -->
+                    <div style="text-align: center; display: flex; flex-direction: column; gap: 1rem;">
+                        <h1 style="font-size: 2.25rem; font-weight: bold; letter-spacing: -0.02em;">About AI Form Analyzer</h1>
+                        <p style="font-size: 1.125rem; color: var(--muted-foreground); max-width: 42rem; margin: 0 auto;">
+                            Revolutionizing fitness training through artificial intelligence and computer vision
+                        </p>
+                    </div>
+
+                    <!-- Mission Section -->
+                    <section style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <h2 style="font-size: 1.875rem; font-weight: bold;">Our Mission</h2>
+                        <div style="display: flex; flex-direction: column; gap: 1rem;">
+                            <p style="font-size: 1.125rem; color: var(--muted-foreground); line-height: 1.75;">
+                                At AI Form Analyzer, we believe that proper exercise form is the foundation of effective and safe training. Our mission is to democratize access to professional-grade form analysis by leveraging cutting-edge artificial intelligence technology.
+                            </p>
+                            <p style="font-size: 1.125rem; color: var(--muted-foreground); line-height: 1.75;">
+                                Whether you're a beginner learning the basics or an experienced athlete fine-tuning your technique, our AI-powered platform provides instant, accurate feedback to help you train smarter and achieve your fitness goals.
+                            </p>
+                        </div>
+                    </section>
+
+                    <!-- How It Works -->
+                    <section style="display: flex; flex-direction: column; gap: 2rem;">
+                        <h2 style="font-size: 1.875rem; font-weight: bold;">How It Works</h2>
+                        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1.5rem;">
+                            <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background-color: rgba(184, 134, 11, 0.1); display: flex; align-items: center; justify-content: center;">
+                                        📷
+                                    </div>
+                                    <h3 style="font-size: 1.25rem; font-weight: bold;">Pose Estimation</h3>
+                                    <p style="color: var(--muted-foreground); line-height: 1.6;">
+                                        Our system uses advanced computer vision algorithms to detect and track key body landmarks in your workout videos, creating a detailed skeletal map of your movements.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background-color: rgba(184, 134, 11, 0.1); display: flex; align-items: center; justify-content: center;">
+                                        🧠
+                                    </div>
+                                    <h3 style="font-size: 1.25rem; font-weight: bold;">Machine Learning</h3>
+                                    <p style="color: var(--muted-foreground); line-height: 1.6;">
+                                        A trained neural network analyzes your movement patterns, comparing them against thousands of examples of proper form to identify areas for improvement.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background-color: rgba(184, 134, 11, 0.1); display: flex; align-items: center; justify-content: center;">
+                                        📊
+                                    </div>
+                                    <h3 style="font-size: 1.25rem; font-weight: bold;">Biomechanical Analysis</h3>
+                                    <p style="color: var(--muted-foreground); line-height: 1.6;">
+                                        We calculate critical metrics like joint angles, range of motion, and movement velocity to provide precise, quantitative feedback on your technique.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                                <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background-color: rgba(184, 134, 11, 0.1); display: flex; align-items: center; justify-content: center;">
+                                        ⚡
+                                    </div>
+                                    <h3 style="font-size: 1.25rem; font-weight: bold;">Instant Feedback</h3>
+                                    <p style="color: var(--muted-foreground); line-height: 1.6;">
+                                        Receive comprehensive analysis results in seconds, including accuracy scores, form ratings, and actionable recommendations for improvement.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Technology Stack -->
+                    <section style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <h2 style="font-size: 1.875rem; font-weight: bold;">Technology Stack</h2>
+                        <div class="card" style="padding: 2rem; background-color: var(--card); border: 1px solid var(--border);">
+                            <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                                <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                                    <span style="font-size: 1.5rem; flex-shrink: 0; margin-top: 0.25rem;">🎯</span>
+                                    <div>
+                                        <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Pose Estimation Models</h3>
+                                        <p style="color: var(--muted-foreground); line-height: 1.6;">
+                                            We utilize state-of-the-art pose estimation frameworks like MediaPipe and OpenPose to accurately detect human body keypoints in real-time video streams.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                                    <span style="font-size: 1.5rem; flex-shrink: 0; margin-top: 0.25rem;">🧠</span>
+                                    <div>
+                                        <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Deep Learning</h3>
+                                        <p style="color: var(--muted-foreground); line-height: 1.6;">
+                                            Our custom-trained neural networks are built using TensorFlow and PyTorch, trained on extensive datasets of proper exercise form across multiple exercise types.
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                                    <span style="font-size: 1.5rem; flex-shrink: 0; margin-top: 0.25rem;">⚡</span>
+                                    <div>
+                                        <h3 style="font-size: 1.125rem; font-weight: 600; margin-bottom: 0.5rem;">Flask API Backend</h3>
+                                        <p style="color: var(--muted-foreground); line-height: 1.6;">
+                                            A lightweight Flask server processes video uploads, runs inference on our ML models, and returns detailed analysis results through a RESTful API.
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Future Features -->
+                    <section style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <h2 style="font-size: 1.875rem; font-weight: bold;">Future Features</h2>
+                        <div class="card" style="padding: 2rem; background: linear-gradient(to bottom right, rgba(184, 134, 11, 0.1), rgba(184, 134, 11, 0.05)); border: 1px solid rgba(184, 134, 11, 0.2);">
+                            <div style="display: flex; flex-direction: column; gap: 1rem;">
+                                <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                    <div style="width: 0.5rem; height: 0.5rem; border-radius: 50%; background-color: var(--primary); margin-top: 0.5rem; flex-shrink: 0;"></div>
+                                    <div>
+                                        <h3 style="font-weight: 600; margin-bottom: 0.25rem;">Live Webcam Tracking</h3>
+                                        <p style="color: var(--muted-foreground);">Real-time form analysis during your workout using your device's camera</p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                    <div style="width: 0.5rem; height: 0.5rem; border-radius: 50%; background-color: var(--primary); margin-top: 0.5rem; flex-shrink: 0;"></div>
+                                    <div>
+                                        <h3 style="font-weight: 600; margin-bottom: 0.25rem;">Personalized Training Plans</h3>
+                                        <p style="color: var(--muted-foreground);">AI-generated workout programs tailored to your form analysis results and fitness goals</p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                    <div style="width: 0.5rem; height: 0.5rem; border-radius: 50%; background-color: var(--primary); margin-top: 0.5rem; flex-shrink: 0;"></div>
+                                    <div>
+                                        <h3 style="font-weight: 600; margin-bottom: 0.25rem;">Progress Tracking</h3>
+                                        <p style="color: var(--muted-foreground);">Historical data visualization to track your form improvements over time</p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                    <div style="width: 0.5rem; height: 0.5rem; border-radius: 50%; background-color: var(--primary); margin-top: 0.5rem; flex-shrink: 0;"></div>
+                                    <div>
+                                        <h3 style="font-weight: 600; margin-bottom: 0.25rem;">Mobile App</h3>
+                                        <p style="color: var(--muted-foreground);">Native iOS and Android applications for on-the-go form analysis</p>
+                                    </div>
+                                </div>
+
+                                <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                                    <div style="width: 0.5rem; height: 0.5rem; border-radius: 50%; background-color: var(--primary); margin-top: 0.5rem; flex-shrink: 0;"></div>
+                                    <div>
+                                        <h3 style="font-weight: 600; margin-bottom: 0.25rem;">Social Features</h3>
+                                        <p style="color: var(--muted-foreground);">Share your progress, compete with friends, and join community challenges</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- Call to Action -->
+                    <section style="text-align: center; display: flex; flex-direction: column; gap: 1.5rem; padding: 2rem 0;">
+                        <div style="display: inline-flex; align-items: center; justify-content: center; width: 4rem; height: 4rem; border-radius: 50%; background-color: rgba(184, 134, 11, 0.1); margin: 0 auto;">
+                            <span style="font-size: 2rem;">👥</span>
+                        </div>
+                        <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                            <h2 style="font-size: 1.5rem; font-weight: bold;">Join the Movement</h2>
+                            <p style="color: var(--muted-foreground); max-width: 42rem; margin: 0 auto;">
+                                Be part of the future of fitness training. Start analyzing your form today and train with confidence.
+                            </p>
+                        </div>
+                    </section>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- CONTACT PAGE -->
+    <div id="contact" class="tab-content">
+        <main style="min-height: 100vh; padding: 6rem 1rem 4rem;">
+            <div style="max-width: 1280px; margin: 0 auto;">
+                <div style="max-width: 56rem; margin: 0 auto; display: flex; flex-direction: column; gap: 3rem;">
+                    <!-- Header -->
+                    <div style="text-align: center; display: flex; flex-direction: column; gap: 1rem;">
+                        <h1 style="font-size: 2.25rem; font-weight: bold; letter-spacing: -0.02em;">Get In Touch</h1>
+                        <p style="font-size: 1.125rem; color: var(--muted-foreground); max-width: 42rem; margin: 0 auto;">
+                            Have questions, feedback, or suggestions? We'd love to hear from you.
+                        </p>
+                    </div>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2rem;">
+                        <!-- Contact Form -->
+                        <div class="card" style="padding: 2rem; background-color: var(--card); border: 1px solid var(--border);">
+                            <form onsubmit="handleContactSubmit(event)" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <label style="font-weight: 500;">Name</label>
+                                    <input type="text" name="name" placeholder="Your name" class="input-field" required>
+                                </div>
+
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <label style="font-weight: 500;">Email</label>
+                                    <input type="email" name="email" placeholder="your.email@example.com" class="input-field" required>
+                                </div>
+
+                                <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                                    <label style="font-weight: 500;">Message</label>
+                                    <textarea name="message" placeholder="Tell us what's on your mind..." class="textarea-field" rows="6" required></textarea>
+                                </div>
+
+                                <button type="submit" class="btn-primary" style="width: 100%;">
+                                    📧 Send Message
+                                </button>
+                            </form>
+                        </div>
+
+                        <!-- Contact Info & Social -->
+                        <div style="display: flex; flex-direction: column; gap: 1.5rem;">
+                            <!-- Email Card -->
+                            <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                                <div style="display: flex; align-items: flex-start; gap: 1rem;">
+                                    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background-color: rgba(184, 134, 11, 0.1); display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                                        ✉️
+                                    </div>
+                                    <div>
+                                        <h3 style="font-weight: 600; margin-bottom: 0.25rem;">Email Us</h3>
+                                        <p style="font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 0.5rem;">For general inquiries and support</p>
+                                        <a href="mailto:support@aiformanalyzer.com" style="font-size: 0.875rem; color: var(--primary); text-decoration: none;">
+                                            support@aiformanalyzer.com
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Social Media -->
+                            <div class="card" style="padding: 1.5rem; background-color: var(--card); border: 1px solid var(--border);">
+                                <h3 style="font-weight: 600; margin-bottom: 1rem;">Connect With Us</h3>
+                                <div style="display: flex; flex-direction: column; gap: 0.75rem;">
+                                    <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; background-color: var(--input); text-decoration: none; transition: all 0.2s;" onmouseover="this.style.backgroundColor='rgba(184, 134, 11, 0.1)'" onmouseout="this.style.backgroundColor='var(--input)'">
+                                        <span style="font-size: 1.25rem;">📷</span>
+                                        <div>
+                                            <p style="font-size: 0.875rem; font-weight: 500;">Instagram</p>
+                                            <p style="font-size: 0.75rem; color: var(--muted-foreground);">@aiformanalyzer</p>
+                                        </div>
+                                    </a>
+
+                                    <a href="https://github.com" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; background-color: var(--input); text-decoration: none; transition: all 0.2s;" onmouseover="this.style.backgroundColor='rgba(184, 134, 11, 0.1)'" onmouseout="this.style.backgroundColor='var(--input)'">
+                                        <span style="font-size: 1.25rem;">🐙</span>
+                                        <div>
+                                            <p style="font-size: 0.875rem; font-weight: 500;">GitHub</p>
+                                            <p style="font-size: 0.75rem; color: var(--muted-foreground);">@aiformanalyzer</p>
+                                        </div>
+                                    </a>
+
+                                    <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" style="display: flex; align-items: center; gap: 0.75rem; padding: 0.75rem; border-radius: 0.5rem; background-color: var(--input); text-decoration: none; transition: all 0.2s;" onmouseover="this.style.backgroundColor='rgba(184, 134, 11, 0.1)'" onmouseout="this.style.backgroundColor='var(--input)'">
+                                        <span style="font-size: 1.25rem;">💼</span>
+                                        <div>
+                                            <p style="font-size: 0.875rem; font-weight: 500;">LinkedIn</p>
+                                            <p style="font-size: 0.75rem; color: var(--muted-foreground);">AI Form Analyzer</p>
+                                        </div>
+                                    </a>
+                                </div>
+                            </div>
+
+                            <!-- FAQ Teaser -->
+                            <div class="card" style="padding: 1.5rem; background: linear-gradient(to bottom right, rgba(184, 134, 11, 0.1), rgba(184, 134, 11, 0.05)); border: 1px solid rgba(184, 134, 11, 0.2);">
+                                <h3 style="font-weight: 600; margin-bottom: 0.5rem;">Quick Questions?</h3>
+                                <p style="font-size: 0.875rem; color: var(--muted-foreground); margin-bottom: 1rem;">
+                                    Check out our FAQ section for answers to common questions about using the AI Form Analyzer.
+                                </p>
+                                <button class="btn-outline" style="width: 100%; padding: 0.5rem;">
+                                    View FAQ
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const youtubeLinks = {
+            'Bench Press': 'https://www.youtube.com/results?search_query=bench+press+proper+form+tutorial',
+            'Chest Fly Machine': 'https://www.youtube.com/results?search_query=chest+fly+machine+proper+form',
+            'Deadlift': 'https://www.youtube.com/results?search_query=deadlift+proper+form+tutorial',
+            'Decline Bench Press': 'https://www.youtube.com/results?search_query=decline+bench+press+proper+form',
+            'Hammer Curl': 'https://www.youtube.com/results?search_query=hammer+curl+proper+form+tutorial',
+            'Hip Thrust': 'https://www.youtube.com/results?search_query=hip+thrust+proper+form+tutorial',
+            'Incline Bench Press': 'https://www.youtube.com/results?search_query=incline+bench+press+proper+form',
+            'Lat Pulldown': 'https://www.youtube.com/results?search_query=lat+pulldown+proper+form+tutorial',
+            'Lateral Raise': 'https://www.youtube.com/results?search_query=lateral+raise+proper+form+tutorial',
+            'Leg Extension': 'https://www.youtube.com/results?search_query=leg+extension+proper+form+tutorial',
+            'Leg Raises': 'https://www.youtube.com/results?search_query=leg+raises+proper+form+tutorial',
+            'Plank': 'https://www.youtube.com/results?search_query=plank+proper+form+tutorial',
+            'Pull Up': 'https://www.youtube.com/results?search_query=pull+up+proper+form+tutorial',
+            'Push-up': 'https://www.youtube.com/results?search_query=push+up+proper+form+tutorial',
+            'Romanian Deadlift': 'https://www.youtube.com/results?search_query=romanian+deadlift+proper+form',
+            'Russian Twist': 'https://www.youtube.com/results?search_query=russian+twist+proper+form+tutorial',
+            'Shoulder Press': 'https://www.youtube.com/results?search_query=shoulder+press+proper+form+tutorial',
+            'Squat': 'https://www.youtube.com/results?search_query=squat+proper+form+tutorial',
+            'T Bar Row': 'https://www.youtube.com/results?search_query=t+bar+row+proper+form+tutorial',
+            'Tricep Dips': 'https://www.youtube.com/results?search_query=tricep+dips+proper+form+tutorial',
+            'Tricep Pushdown': 'https://www.youtube.com/results?search_query=tricep+pushdown+proper+form+tutorial',
+            'Barbell Biceps Curl': 'https://www.youtube.com/results?search_query=barbell+biceps+curl+proper+form'
+        };
+
+        function switchTab(tabName) {
+            // Hide all tabs
+            const tabs = document.querySelectorAll('.tab-content');
+            tabs.forEach(tab => tab.classList.remove('active'));
+
+            // Remove active class from all buttons
+            const buttons = document.querySelectorAll('.tab-button');
+            buttons.forEach(btn => btn.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tabName).classList.add('active');
+
+            // Add active class to clicked button
+            event.target.classList.add('active');
+
+            // Scroll to top
+            window.scrollTo(0, 0);
+        }
+
+        function handleVideoUpload(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                document.getElementById('videoPreview').src = url;
+                document.getElementById('videoPreviewContainer').style.display = 'block';
+                document.getElementById('analyzeButtonContainer').style.display = 'flex';
+                document.getElementById('analysisResults').style.display = 'none';
+                document.getElementById('mismatchAlert').style.display = 'none';
+            }
+        }
+
+        function handleAnalyze() {
+            const exercise = document.getElementById('exerciseSelect').value;
+            if (!exercise) {
+                alert('Please select an exercise first');
+                return;
+            }
+
+            const videoInput = document.getElementById('videoInput');
+            if (!videoInput.files.length) {
+                alert('Please upload a video first');
+                return;
+            }
+
+            const btn = document.getElementById('analyzeBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Analyzing...';
+
+            const formData = new FormData();
+            formData.append('video', videoInput.files[0]);
+            formData.append('exercise', exercise);
+
+            fetch('http://localhost:5000/analyze', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(data => {
+                console.log("[v0] Backend response:", data);
+                
+                document.getElementById('exerciseName').textContent = data.predicted_exercise;
+                
+                const mismatchWarning = document.getElementById('exerciseMismatchWarning');
+                if (exercise !== data.predicted_exercise) {
+                    mismatchWarning.textContent = `⚠️ Wrong exercise detected! You selected "${exercise}" but the AI detected "${data.predicted_exercise}"`;
+                    mismatchWarning.style.display = 'block';
+                } else {
+                    mismatchWarning.style.display = 'none';
+                }
+                
+                document.getElementById('youtubeLink').href = youtubeLinks[data.predicted_exercise] || 'https://www.youtube.com/results?search_query=exercise+proper+form';
+                
+                const mismatchAlert = document.getElementById('mismatchAlert');
+                const mismatchText = document.getElementById('mismatchText');
+                if (data.exercise_mismatch_alert && data.exercise_mismatch_alert.length > 0) {
+                    mismatchText.textContent = data.exercise_mismatch_alert;
+                    mismatchAlert.style.display = 'flex';
+                } else {
+                    mismatchAlert.style.display = 'none';
+                }
+                
+                document.getElementById('scoreCircle').textContent = data.overall_score;
+                document.getElementById('elbowAngle').textContent = data.extension_angle + '°';
+                document.getElementById('flexion').textContent = data.flexion_angle + '°';
+                document.getElementById('verdict').textContent = data.verdict;
+
+                // Update progress bars based on angles
+                const extensionPercent = Math.min((parseFloat(data.extension_angle) / 180) * 100, 100);
+                const flexionPercent = Math.min((parseFloat(data.flexion_angle) / 90) * 100, 100);
+                
+                document.querySelectorAll('.progress-fill')[0].style.width = extensionPercent + '%';
+                document.querySelectorAll('.progress-fill')[1].style.width = flexionPercent + '%';
+
+                // Display correction feedback
+                const feedbackDiv = document.createElement('div');
+                feedbackDiv.style.marginTop = '1.5rem';
+                feedbackDiv.style.padding = '1rem';
+                feedbackDiv.style.backgroundColor = 'rgba(184, 134, 11, 0.1)';
+                feedbackDiv.style.borderRadius = '0.5rem';
+                feedbackDiv.style.border = '1px solid rgba(184, 134, 11, 0.2)';
+                feedbackDiv.innerHTML = `
+                    <p style="color: var(--muted-foreground); margin-bottom: 0.5rem; font-size: 0.875rem;">Correction Feedback</p>
+                    <p style="color: var(--foreground); font-weight: 500;">${data.correction_feedback}</p>
+                `;
+                
+                const resultsCard = document.getElementById('analysisResults').querySelector('.card');
+                const existingFeedback = resultsCard.querySelector('[style*="Correction Feedback"]');
+                if (existingFeedback) {
+                    existingFeedback.parentElement.remove();
+                }
+                resultsCard.appendChild(feedbackDiv);
+
+                document.getElementById('analysisResults').style.display = 'block';
+
+                btn.disabled = false;
+                btn.innerHTML = '▶ Start Analysis';
+            })
+            .catch(error => {
+                console.error("[v0] Error:", error);
+                alert('Error connecting to backend. Make sure Flask server is running on http://localhost:5000');
+                btn.disabled = false;
+                btn.innerHTML = '▶ Start Analysis';
+            });
+        }
+
+        function handleContactSubmit(event) {
+            event.preventDefault();
+            const btn = event.target.querySelector('button');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span>Sending...';
+
+            setTimeout(() => {
+                alert('Message sent! Thank you for reaching out. We\'ll get back to you soon.');
+                event.target.reset();
+                btn.disabled = false;
+                btn.innerHTML = '📧 Send Message';
+            }, 1000);
+        }
+
+        // Drag and drop functionality
+        const dropZone = document.getElementById('dropZone');
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                document.getElementById('videoInput').files = files;
+                handleVideoUpload({ target: { files: files } });
+            }
+        });
+    </script>
+</body>
+</html>
